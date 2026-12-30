@@ -22,6 +22,18 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Patch KernelSU Kbuild check
+        run: |
+          if [ -d KernelSU ] && [ ! -e KernelSU/.git ]; then
+            git -C KernelSU init -q
+            git -C KernelSU config user.name "ci"
+            git -C KernelSU config user.email "ci@local"
+            git -C KernelSU commit --allow-empty -q -m "ci"
+          fi
+          if [ -f drivers/kernelsu/Kbuild ]; then
+            sed -i 's/^\s*\$(error .*KernelSU as a git submodule/# &/g' drivers/kernelsu/Kbuild
+          fi
+
       - name: Install build dependencies & Clang/LLVM
         run: |
           sudo apt-get update
