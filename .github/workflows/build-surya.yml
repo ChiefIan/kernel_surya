@@ -51,15 +51,13 @@ jobs:
           grep -n -C 2 "rcSTP" scripts/Makefile.build
           grep -n -A 1 "multi-used-y):" scripts/Makefile.build
 
-
-
       - name: Install build dependencies & Clang/LLVM
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential cpio curl flex \
             gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
-            git libelf-dev libssl-dev llvm clang lld python3 zip
+            git libelf-dev libssl-dev llvm clang lld python3 zip ccache
 
       - name: Configure kernel
         run: |
@@ -73,14 +71,26 @@ jobs:
 
           make O=/tmp/o ARCH=arm64 olddefconfig
 
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-surya-${{ github.event.inputs.lto_mode }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-surya-${{ github.event.inputs.lto_mode }}-
+
       - name: Build Image.gz
         env:
           KBUILD_BUILD_USER: ChiefIan
           KBUILD_BUILD_HOST: ubuntu-24.04
+          CCACHE_DIR: ~/.ccache
+          CCACHE_MAXSIZE: 2G
+          CCACHE_COMPILERCHECK: "%compiler% -v"
         run: |
           ulimit -s unlimited
+          ccache -z
           make -j$(nproc) O=/tmp/o ARCH=arm64 \
-            CC=clang \
+            CC="ccache clang" \
             LD=ld.lld \
             AR=llvm-ar \
             NM=llvm-nm \
@@ -94,6 +104,7 @@ jobs:
             CROSS_COMPILE_COMPAT=arm-linux-gnueabi- \
             KCFLAGS="-Wno-error" \
             Image.gz
+          ccache -s
 
       - name: Upload Image.gz Artifact
         uses: actions/upload-artifact@v4
