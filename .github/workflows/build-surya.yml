@@ -51,13 +51,13 @@ jobs:
           grep -n -C 2 "rcSTP" scripts/Makefile.build
           grep -n -A 1 "multi-used-y):" scripts/Makefile.build
 
-      - name: Install build dependencies & Clang/LLVM
+      - name: Install build dependencies & Clang/LLVM 19
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential cpio curl flex \
             gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
-            git libelf-dev libssl-dev llvm clang lld python3 zip ccache
+            git libelf-dev libssl-dev llvm-19 clang-19 lld-19 python3 zip ccache
 
       - name: Configure kernel
         run: |
@@ -69,15 +69,19 @@ jobs:
             scripts/config --file /tmp/o/.config -e LTO_CLANG -d THINLTO
           fi
 
+          # Enable Uclamp & BBRv2 if present in the source tree
+          scripts/config --file /tmp/o/.config -e UCLAMP_TASK -e UCLAMP_TASK_GROUP || true
+          scripts/config --file /tmp/o/.config -e TCP_CONG_BBR2 || true
+
           make O=/tmp/o ARCH=arm64 olddefconfig
 
       - name: Restore ccache
         uses: actions/cache@v4
         with:
           path: ~/.ccache
-          key: ccache-surya-${{ github.event.inputs.lto_mode }}-${{ github.run_id }}
+          key: ccache-surya-clang19-${{ github.event.inputs.lto_mode }}-${{ github.run_id }}
           restore-keys: |
-            ccache-surya-${{ github.event.inputs.lto_mode }}-
+            ccache-surya-clang19-${{ github.event.inputs.lto_mode }}-
 
       - name: Build Image.gz
         env:
@@ -90,13 +94,13 @@ jobs:
           ulimit -s unlimited
           ccache -z
           make -j$(nproc) O=/tmp/o ARCH=arm64 \
-            CC="ccache clang" \
-            LD=ld.lld \
-            AR=llvm-ar \
-            NM=llvm-nm \
-            OBJCOPY=llvm-objcopy \
-            OBJDUMP=llvm-objdump \
-            STRIP=llvm-strip \
+            CC="ccache clang-19" \
+            LD=ld.lld-19 \
+            AR=llvm-ar-19 \
+            NM=llvm-nm-19 \
+            OBJCOPY=llvm-objcopy-19 \
+            OBJDUMP=llvm-objdump-19 \
+            STRIP=llvm-strip-19 \
             LLVM=1 \
             LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- \
@@ -105,9 +109,3 @@ jobs:
             KCFLAGS="-Wno-error" \
             Image.gz
           ccache -s
-
-      - name: Upload Image.gz Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: surya-openela-Image-gz
-          path: /tmp/o/arch/arm64/boot/Image.gz
