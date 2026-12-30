@@ -113,12 +113,8 @@ jobs:
             CROSS_COMPILE=aarch64-linux-gnu- \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE_COMPAT=arm-linux-gnueabi- \
-            KCFLAGS="-Wno-error" \
+            KCFLAGS="-Wno-error -mtune=cortex-a76" \
+            KBUILD_LDFLAGS="--icf=safe" \
             Image.gz
           ccache -s
 
-      - name: Upload Image.gz Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: surya-openela-Image-gz
-          path: /tmp/o/arch/arm64/boot/Image.gz
