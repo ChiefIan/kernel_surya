@@ -26,7 +26,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential cpio curl flex gcc-arm-linux-gnueabi \
+            bc bison build-essential cpio curl flex \
+            gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
             git libelf-dev libssl-dev llvm clang lld python3 zip
 
       - name: Configure kernel
@@ -53,6 +54,8 @@ jobs:
             STRIP=llvm-strip \
             LLVM=1 \
             LLVM_IAS=1 \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE_COMPAT=arm-linux-gnueabi- \
             KCFLAGS="-Wno-error" \
             Image.gz
