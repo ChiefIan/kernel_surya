@@ -44,19 +44,20 @@ jobs:
 
       - name: Configure kernel
         run: |
-          make O=out ARCH=arm64 surya_openela_defconfig
+          make O=/tmp/o ARCH=arm64 surya_openela_defconfig
 
           if [ "${{ github.event.inputs.lto_mode }}" = "thin" ]; then
-            scripts/config --file out/.config -e LTO_CLANG -e THINLTO
+            scripts/config --file /tmp/o/.config -e LTO_CLANG -e THINLTO
           else
-            scripts/config --file out/.config -e LTO_CLANG -d THINLTO
+            scripts/config --file /tmp/o/.config -e LTO_CLANG -d THINLTO
           fi
 
-          make O=out ARCH=arm64 olddefconfig
+          make O=/tmp/o ARCH=arm64 olddefconfig
 
       - name: Build Image.gz
         run: |
-          make -j$(nproc) O=out ARCH=arm64 \
+          ulimit -s unlimited
+          make -j$(nproc) O=/tmp/o ARCH=arm64 \
             CC=clang \
             LD=ld.lld \
             AR=llvm-ar \
@@ -76,4 +77,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: surya-openela-Image-gz
-          path: out/arch/arm64/boot/Image.gz
+          path: /tmp/o/arch/arm64/boot/Image.gz
