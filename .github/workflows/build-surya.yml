@@ -37,18 +37,21 @@ jobs:
           p = "scripts/Makefile.build"
           with open(p, "r") as f:
               text = f.read()
-          old = "$(link_multi_deps)"
-          new = "$(file >$@.rsp,$(link_multi_deps)) @$@.rsp"
-          lines = text.splitlines(True)
-          out = []
-          for line in lines:
-              if line.lstrip().startswith(("cmd_link_multi-y", "cmd_link_multi-link")) and old in line:
-                  line = line.replace(old, new)
-              out.append(line)
+          old = "$(AR) rcSTP$(KBUILD_ARFLAGS) $@ $(link_multi_deps)"
+          new = "$(file >$@.rsp,$(link_multi_deps)) $(AR) rcSTP$(KBUILD_ARFLAGS) $@ @$@.rsp"
+          assert old in text, "Target line not found in scripts/Makefile.build"
+          text = text.replace(old, new)
+          old_rule = "\t$(call if_changed,link_multi-y)"
+          new_rule = "\t@$(cmd_link_multi-y)"
+          assert old_rule in text, "multi-used-y rule not found"
+          text = text.replace(old_rule, new_rule)
           with open(p, "w") as f:
-              f.writelines(out)
+              f.write(text)
           PY
-          grep -n "cmd_link_multi-" scripts/Makefile.build | head -n 10
+          grep -n -C 2 "rcSTP" scripts/Makefile.build
+          grep -n -A 1 "multi-used-y):" scripts/Makefile.build
+
+
 
       - name: Install build dependencies & Clang/LLVM
         run: |
