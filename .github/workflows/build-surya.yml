@@ -74,6 +74,9 @@ jobs:
           make O=/tmp/o ARCH=arm64 olddefconfig
 
       - name: Build Image.gz
+        env:
+          KBUILD_BUILD_USER: ChiefIan
+          KBUILD_BUILD_HOST: ubuntu-24.04
         run: |
           ulimit -s unlimited
           make -j$(nproc) O=/tmp/o ARCH=arm64 \
