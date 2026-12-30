@@ -1,0 +1,64 @@
+name: Build surya-openela Kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      lto_mode:
+        description: "LTO Mode (thin or full)"
+        required: true
+        default: "thin"
+        type: choice
+        options:
+          - thin
+          - full
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies & Clang/LLVM
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential cpio curl flex gcc-arm-linux-gnueabi \
+            git libelf-dev libssl-dev llvm clang lld python3 zip
+
+      - name: Configure kernel
+        run: |
+          make O=out ARCH=arm64 surya_openela_defconfig
+
+          if [ "${{ github.event.inputs.lto_mode }}" = "thin" ]; then
+            scripts/config --file out/.config -e LTO_CLANG -e THINLTO
+          else
+            scripts/config --file out/.config -e LTO_CLANG -d THINLTO
+          fi
+
+          make O=out ARCH=arm64 olddefconfig
+
+      - name: Build Image.gz
+        run: |
+          make -j$(nproc) O=out ARCH=arm64 \
+            CC=clang \
+            LD=ld.lld \
+            AR=llvm-ar \
+            NM=llvm-nm \
+            OBJCOPY=llvm-objcopy \
+            OBJDUMP=llvm-objdump \
+            STRIP=llvm-strip \
+            LLVM=1 \
+            LLVM_IAS=1 \
+            CROSS_COMPILE_COMPAT=arm-linux-gnueabi- \
+            KCFLAGS="-Wno-error" \
+            Image.gz
+
+      - name: Upload Image.gz Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: surya-openela-Image-gz
+          path: out/arch/arm64/boot/Image.gz
