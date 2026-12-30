@@ -51,13 +51,19 @@ jobs:
           grep -n -C 2 "rcSTP" scripts/Makefile.build
           grep -n -A 1 "multi-used-y):" scripts/Makefile.build
 
-      - name: Install build dependencies & Clang/LLVM 19
+      - name: Install build dependencies & Clang/LLVM 23
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential cpio curl flex \
+            bc bison build-essential cpio curl flex wget \
+            lsb-release software-properties-common gnupg \
             gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
-            git libelf-dev libssl-dev llvm-19 clang-19 lld-19 python3 zip ccache
+            git libelf-dev libssl-dev python3 zip ccache
+          wget -q https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 23
+          clang-23 --version
+          ld.lld-23 --version
 
       - name: Configure kernel
         run: |
@@ -79,9 +85,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.ccache
-          key: ccache-surya-clang19-${{ github.event.inputs.lto_mode }}-${{ github.run_id }}
+          key: ccache-surya-clang23-${{ github.event.inputs.lto_mode }}-${{ github.run_id }}
           restore-keys: |
-            ccache-surya-clang19-${{ github.event.inputs.lto_mode }}-
+            ccache-surya-clang23-${{ github.event.inputs.lto_mode }}-
 
       - name: Build Image.gz
         env:
@@ -94,13 +100,13 @@ jobs:
           ulimit -s unlimited
           ccache -z
           make -j$(nproc) O=/tmp/o ARCH=arm64 \
-            CC="ccache clang-19" \
-            LD=ld.lld-19 \
-            AR=llvm-ar-19 \
-            NM=llvm-nm-19 \
-            OBJCOPY=llvm-objcopy-19 \
-            OBJDUMP=llvm-objdump-19 \
-            STRIP=llvm-strip-19 \
+            CC="ccache clang-23" \
+            LD=ld.lld-23 \
+            AR=llvm-ar-23 \
+            NM=llvm-nm-23 \
+            OBJCOPY=llvm-objcopy-23 \
+            OBJDUMP=llvm-objdump-23 \
+            STRIP=llvm-strip-23 \
             LLVM=1 \
             LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- \
