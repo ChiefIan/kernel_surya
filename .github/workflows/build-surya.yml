@@ -117,4 +117,10 @@ jobs:
             KBUILD_LDFLAGS="--icf=safe" \
             Image.gz
           ccache -s
+      - name: Upload Image.gz Artifact
+        uses: actions/upload-artifact@v4
+        with:
+         name: surya-openela-Image-gz
+         path: out/arch/arm64/boot/Image.gz
+ 
 
