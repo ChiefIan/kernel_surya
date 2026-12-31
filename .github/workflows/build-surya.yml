@@ -121,6 +121,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
          name: surya-openela-Image-gz
-         path: out/arch/arm64/boot/Image.gz
+         path: /tmp/o/arch/arm64/boot/Image.gz
+         if-no-files-found: error
+
  
 
